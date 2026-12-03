@@ -448,6 +448,7 @@ test('manual language persists, preserves input and translates errors and dynami
   await page.getByRole('button', { name: 'Добавить' }).click()
   await page.getByLabel('Название').fill('Мой proxy')
   await page.getByLabel('Хост прокси').fill('https://wrong.example')
+  await page.getByLabel('Логин', { exact: true }).fill('invalid:username')
   await page.getByLabel('Пароль', { exact: true }).fill('secret')
   // A synchronized preference can change while an unsaved dialog is open.
   await page.evaluate(() => globalThis.send('language', { language: 'en' }))
@@ -461,7 +462,7 @@ test('manual language persists, preserves input and translates errors and dynami
   )
   await page.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.locator('#editor .dialog-error')).toHaveText(
-    'Save profile: A password requires a username'
+    'Save profile: Invalid characters in credentials'
   )
   await page.getByLabel('Username', { exact: true }).fill('user')
   await page.getByRole('button', { name: 'Save profile' }).click()
