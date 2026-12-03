@@ -40,8 +40,16 @@ version with all four nonempty uploaded ZIP archives and `SHA256SUMS`, skipping
 bare tags, drafts, prereleases and incomplete releases. If stable tags exist but
 none qualifies, preparation stops; repositories without stable tags use the full history.
 It sends non-merge commit messages and the actual net diff, excluding `releases/`,
-`package-lock.json`, `*.lock` and `*.sum`. Context over 600,000 characters fails
-without truncation. API response storage is disabled (`store: false`).
+`package-lock.json`, `*.lock` and `*.sum`. SVG artwork is represented by changed-file
+statistics instead of XML patches; it is not used to infer visual details.
+Up to 600,000 input characters use one request. Larger JSON-encoded evidence is
+partitioned, preferably at file boundaries, into bounded requests for factual
+summaries. Every source character is included. Oversized summaries are reduced in
+further rounds before generating final notes; each round must shrink the context.
+Summaries target 20,000 characters; longer nonempty output is retained. The selected
+model is used throughout, without fallback or automatic input truncation.
+Large releases use more API calls and incur additional charges. API response
+storage is disabled (`store: false`); tests mock all API requests.
 Notes use equivalent EN/RU lists with at most 10 bullets and 3,000 characters per
 language, one sentence per change. Maintenance-only releases name the maintenance
 and state that extension behavior is unchanged. The returned model, Git range and
