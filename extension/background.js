@@ -1290,6 +1290,12 @@ async function handle(message) {
       if (!result.profiles.length) {
         throw new Error('errorImportCompatible')
       }
+      const owned = new Set(state.configSubscriptionState?.profileIds || [])
+      if (
+        result.profiles.some(p => state.profiles.some(old => old.id === p.id) && !owned.has(p.id))
+      ) {
+        throw new Error('errorConfigOwnership')
+      }
       if (
         (result.config?.version || 0) < 7 &&
         !result.profiles.every(p => p.id.startsWith('zero:'))
@@ -1363,6 +1369,9 @@ async function handle(message) {
       }
     }
     message.skippedMasque = result.skippedMasque
+    if (!next.subscription) {
+      delete next.configSubscriptionState
+    }
     message.skipped = result.skipped
     message.unsupportedSplitProxy = result.unsupportedSplitProxy
     message.unsupportedWebRTC = result.unsupportedWebRTC
@@ -1595,8 +1604,10 @@ function onMessage(message, sender, respond) {
       .then(respond)
       .catch(error => respond(operationFailure(error, message.command)))
   } else {
-    const connectionChange = ['activate', 'connectionMode'].includes(message.command)
-    if (connectionChange) {
+    const networkChange = ['activate', 'connectionMode', 'configSubscription'].includes(
+      message.command
+    )
+    if (networkChange) {
       pendingConnectionChanges++
       networkController.abort(new Error('errorOperationCancelled'))
     }
@@ -1605,7 +1616,7 @@ function onMessage(message, sender, respond) {
         try {
           return await handle(message)
         } finally {
-          if (connectionChange && --pendingConnectionChanges === 0) {
+          if (networkChange && --pendingConnectionChanges === 0) {
             networkController = new AbortController()
           }
         }
@@ -2422,7 +2433,7 @@ async function fetchConfig(value, auth, withoutProxy = false, signal = networkCo
     )
   }
 
-  if (!response.ok) {
+  if (response.status !== 200) {
     throw new Error('errorConfigDownload', {
       cause: await MegaErrors.httpError(response, 'errorHTTP', secrets)
     })

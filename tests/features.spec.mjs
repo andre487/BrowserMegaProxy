@@ -11,7 +11,7 @@ test('installed extension uses native privacy, sync storage, menus and URL impor
   const dir = await mkdtemp(path.join(tmpdir(), 'mega-features-'))
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     browser: { theme: 'dark' },
     profiles: [
       {
@@ -81,6 +81,19 @@ test('installed extension uses native privacy, sync storage, menus and URL impor
     const before = JSON.stringify((await snapshot()).sync)
     await command({ command: 'theme', theme: 'light' })
     expect(JSON.stringify((await snapshot()).sync)).toBe(before)
+    const passwordless = (await command({ command: 'export' })).config
+    expect(passwordless.version).toBe(9)
+    expect(passwordless.browser.version).toBe(1)
+    expect(passwordless.profiles[0].proxy.password).toBeUndefined()
+    passwordless.browser = { version: 99, theme: 'invalid', routing: { domains: null } }
+    passwordless.profiles[0].browser = { version: 99, bypass: ['proxy.example'] }
+    expect((await command({ command: 'previewImport', data: passwordless })).unknownFields).toBe(
+      true
+    )
+    expect((await command({ command: 'import', data: passwordless })).ok).toBe(true)
+    const imported = (await command({ command: 'get' })).state
+    expect(imported.theme).toBe('light')
+    expect(imported.profiles[0].password).toBe('')
   } finally {
     await browser?.close()
     server.closeAllConnections?.()

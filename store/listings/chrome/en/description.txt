@@ -9,7 +9,7 @@ For a masked HTTP/HTTPS proxy, configure the knock host supplied by its operator
 • Subscribe to a configuration URL with backup sources and optional Basic Auth over HTTPS. Pause automatic updates or refresh manually; failed updates keep the working configuration. Use only trusted sources: backup URLs receive the same configured credentials.
 • Proxy all sites, choose domains with wildcard rules or use automatic Podkop domain lists. Lists can update through your proxy. Local networks are bypassed by default.
 • Check the exit IP, optional country and HTTPS loading time. Test routing rules without making a network request.
-• Import MegaProxy, FoxyProxy, ZeroOmega, ProxyList or SuperProxy from a file or URL. Export MegaProxy version 8; HTTP profiles and HTTPS proxies with IPv6 host literals cannot be exported.
+• Import MegaProxy, FoxyProxy, ZeroOmega, ProxyList or SuperProxy from a file or URL. Export MegaProxy version 9; HTTP profiles and HTTPS proxies with IPv6 host literals cannot be exported.
 • Get connection-update notices and optionally enable system notifications. WebRTC restrictions require optional permission and may affect calls.
 • Use English or Russian, profile colors and country flags, and drag to reorder profiles.
 

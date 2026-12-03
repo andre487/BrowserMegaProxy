@@ -7,7 +7,11 @@ import Ajv from 'ajv/dist/2020.js'
 import standalone from 'ajv/dist/standalone/index.js'
 
 const require = createRequire(import.meta.url)
-const schema = JSON.parse(await readFile('config-schema/megaproxy-v8.schema.json', 'utf8'))
+const schema = JSON.parse(await readFile('config-schema/megaproxy-v9.schema.json', 'utf8'))
+const browserSchema = JSON.parse(await readFile('schemas/browser-v1.schema.json', 'utf8'))
+schema.$defs = { ...schema.$defs, ...browserSchema.$defs }
+schema.properties.browser = browserSchema.properties.browser
+schema.$defs.profile.properties.browser = browserSchema.properties.profiles.items.properties.browser
 const ajv = new Ajv({ strict: true, code: { source: true } })
 const validator = standalone(ajv, ajv.compile(schema))
 const lengthHelper = await readFile(require.resolve('ajv/dist/runtime/ucs2length'), 'utf8')

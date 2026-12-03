@@ -11,14 +11,13 @@ import '../extension/subscription-catalog.js'
 import '../extension/subscriptions.js'
 
 const M = globalThis.MegaProxy
-const schema = JSON.parse(await readFile('config-schema/megaproxy-v8.schema.json'))
-const baseline = JSON.parse(await readFile('config-schema/android-v8.schema.json'))
+const schema = JSON.parse(await readFile('config-schema/megaproxy-v9.schema.json'))
 const ajv = new Ajv({ strict: true })
 const validate = ajv.compile(schema)
-const android = ajv.compile(baseline)
+const validateBrowser = ajv.compile(JSON.parse(await readFile('schemas/browser-v1.schema.json')))
 const portable = {
   schema: 'net.megaproxy487.config',
-  version: 8,
+  version: 9,
   routing: { bypassLocalNetworks: true },
   profiles: [
     {
@@ -60,7 +59,6 @@ test('SOCKS5 imports and exports preserve the protocol and report unsupported au
   config.profiles[0].proxy.type = 'SOCKS5'
   config.profiles[0].proxy.port = 1080
   assert.ok(validate(config), JSON.stringify(validate.errors))
-  assert.ok(android(config), JSON.stringify(android.errors))
   const result = M.importProfiles(config, 'firefox')
   const state = M.mergeImport(M.defaults(), result)
   assert.equal(state.profiles[0].type, 'socks5')
@@ -143,7 +141,7 @@ test('mixed imports skip browser-incompatible profiles and unknown fields withou
   )
 })
 
-test('stable-ID merges retain order and omitted secrets, clear explicit secrets and remove only selected absent profiles', () => {
+test('stable-ID merges retain order and clear omitted or explicit empty credentials and remove only selected absent profiles', () => {
   const first = M.importProfiles(portable)
   let state = M.mergeImport(M.defaults(), first)
   state.profiles.push(M.profile({ id: 'local', name: 'Local', host: 'other.example', port: 443 }))
@@ -156,7 +154,7 @@ test('stable-ID merges retain order and omitted secrets, clear explicit secrets 
     state.profiles.map(p => p.id),
     ['server', 'local']
   )
-  assert.equal(state.profiles[0].password, 'secret')
+  assert.equal(state.profiles[0].password, '')
   assert.equal(state.activeId, 'server')
   updated.profiles[0].proxy.password = ''
   state = M.mergeImport(state, M.importProfiles(updated), ['local'])
@@ -172,12 +170,11 @@ test('stable-ID merges retain order and omitted secrets, clear explicit secrets 
   )
 })
 
-test('export validates against both schemas and discards unsupported fields without leaking omitted secrets', () => {
+test('export validates against the shared schema and discards unsupported fields without leaking omitted secrets', () => {
   const state = M.mergeImport(M.defaults(), M.importProfiles(portable))
   state.profiles[0].name = 'Edited'
   const config = M.exportConfig(state)
   assert.ok(validate(config), JSON.stringify(validate.errors))
-  assert.ok(android(config), JSON.stringify(android.errors))
   assert.equal(config.profiles[0].dns, undefined)
   assert.equal(M.importProfiles(portable).unknownFields, true)
   assert.equal(config.profiles[0].name, 'Edited')
@@ -440,7 +437,6 @@ test('subscription preferences round-trip, preserve Android compatibility and di
   }
   const config = M.exportConfig(state)
   assert.ok(validate(config), JSON.stringify(validate.errors))
-  assert.ok(android(config), JSON.stringify(android.errors))
   assert.equal(config.subscriptionCache, undefined)
   assert.equal(JSON.stringify(config).includes('cached.example'), false)
   const chromium = M.mergeImport(M.defaults(), M.importProfiles(config, 'chromium'))
@@ -462,7 +458,6 @@ test('WebRTC round-trips while obsolete assignments are ignored with a warning',
     }
   }
   assert.ok(validate(config), JSON.stringify(validate.errors))
-  assert.ok(android(config), JSON.stringify(android.errors))
   const imported = M.importProfiles(config, 'firefox')
   const exported = M.exportConfig(M.mergeImport(M.defaults(), imported), true)
   assert.equal(exported.browser.webRTC, 'disabled')
@@ -476,7 +471,7 @@ test('WebRTC round-trips while obsolete assignments are ignored with a warning',
   config.browser.routing.assignments[0].profileId = 'missing'
   assert.deepEqual(M.importProfiles(config, 'firefox').browserRouting.assignments, [])
   config.browser.routing.assignments[0].domain = '*.example.com'
-  assert.equal(validate(config), false)
+  assert.equal(validateBrowser(config), false)
 })
 
 test('dynamic subscription IDs validate, round-trip and reject unsafe identifiers', () => {
@@ -493,7 +488,7 @@ test('dynamic subscription IDs validate, round-trip and reject unsafe identifier
   ])
   assert.ok(validate(exported), JSON.stringify(validate.errors))
   config.browser.routing.subscriptions.domainSources = ['../evil']
-  assert.equal(validate(config), false)
+  assert.equal(validateBrowser(config), false)
   assert.throws(() => M.importProfiles(config))
 })
 
@@ -541,7 +536,6 @@ test('MASQUE import and export preserve the Firefox template and skip Chromium',
   config.profiles[0].proxy.password = ''
   config.profiles[0].browser.masqueTemplate = '/custom/{target_host}/{target_port}/'
   assert.ok(validate(config), JSON.stringify(validate.errors))
-  assert.ok(android(config), JSON.stringify(android.errors))
   const imported = M.importProfiles(config, 'firefox', true)
   const state = M.mergeImport(M.defaults(), imported)
   assert.equal(state.profiles[0].masqueTemplate, config.profiles[0].browser.masqueTemplate)
@@ -602,7 +596,6 @@ test('root config subscriptions validate, round-trip and follow secret omission 
   assert.equal(state.subscription.intervalMinutes, 60)
   const exported = M.exportConfig(state)
   assert.ok(validate(exported), JSON.stringify(validate.errors))
-  assert.ok(android(exported), JSON.stringify(android.errors))
   assert.equal(exported.subscription.password, undefined)
   assert.equal(M.exportConfig(state, true).subscription.password, 'private')
   state = M.mergeImport(state, M.importProfiles(exported, 'firefox'))
@@ -652,7 +645,7 @@ test('merge rejects duplicate IDs introduced after import without dropping an ex
   assert.equal(state.profiles[0].host, 'proxy.example')
 })
 
-test('omitted passwords survive imports only for the same endpoint and account', () => {
+test('omitted proxy passwords clear imports for every endpoint and account', () => {
   const state = M.mergeImport(M.defaults(), M.importProfiles(portable))
   for (const change of [
     {},
@@ -665,7 +658,7 @@ test('omitted passwords survive imports only for the same endpoint and account',
     delete config.profiles[0].proxy.password
     Object.assign(config.profiles[0].proxy, change)
     const imported = M.mergeImport(state, M.importProfiles(config, 'firefox'))
-    assert.equal(imported.profiles[0].password, Object.keys(change).length ? '' : 'secret')
+    assert.equal(imported.profiles[0].password, '')
     config.profiles[0].proxy.password = 'explicit'
     assert.equal(
       M.mergeImport(state, M.importProfiles(config, 'firefox')).profiles[0].password,
@@ -678,9 +671,7 @@ test('SOCKS5 usernames with colons round-trip without relaxing HTTP Basic valida
   const config = structuredClone(portable)
   config.profiles[0].proxy.type = 'SOCKS5'
   config.profiles[0].proxy.username = 'user:account'
-  for (const validator of [validate, android]) {
-    assert.ok(validator(config), JSON.stringify(validator.errors))
-  }
+  assert.ok(validate(config), JSON.stringify(validate.errors))
   const imported = M.importProfiles(config, 'firefox')
   const state = M.mergeImport(M.defaults(), imported)
   assert.equal(state.profiles[0].username, 'user:account')
@@ -711,7 +702,7 @@ test('shared knock host wins legacy alias, survives export and explicitly clears
   const exported = M.exportConfig(state, true)
   assert.ok(validate(exported), JSON.stringify(validate.errors))
   assert.equal(exported.profiles[0].proxy.knockHost, 'shared.example')
-  assert.equal(exported.profiles[0].browser.knockHost, 'shared.example')
+  assert.equal(exported.profiles[0].browser.knockHost, undefined)
   config.profiles[0].proxy.knockHost = ''
   const cleared = M.mergeImport(state, M.importProfiles(config, 'firefox'))
   assert.equal(cleared.profiles[0].knockHost, '')
@@ -719,4 +710,135 @@ test('shared knock host wins legacy alias, survives export and explicitly clears
   delete config.profiles[0].browser
   const preserved = M.mergeImport(state, M.importProfiles(config, 'firefox'))
   assert.equal(preserved.profiles[0].knockHost, 'shared.example')
+})
+
+test('v8 and v9 clear omitted credentials while preserving optional profile fields and local connection intent', () => {
+  for (const version of [8, 9]) {
+    const initial = M.mergeImport(M.defaults(), M.importProfiles(portable))
+    initial.activeId = 'server'
+    initial.connectionMode = 'direct'
+    initial.profiles[0].bypass = ['local.example']
+    const incoming = structuredClone(portable)
+    incoming.version = version
+    delete incoming.profiles[0].name
+    delete incoming.profiles[0].color
+    delete incoming.profiles[0].countryCode
+    delete incoming.profiles[0].proxy.username
+    delete incoming.profiles[0].proxy.password
+    delete incoming.profiles[0].browser
+    incoming.activeProfileId = 'server'
+    const merged = M.mergeImport(initial, M.importProfiles(incoming))
+    assert.equal(merged.profiles[0].username, '')
+    assert.equal(merged.profiles[0].password, '')
+    assert.equal(merged.profiles[0].name, 'Server')
+    assert.equal(merged.profiles[0].color, 5)
+    assert.equal(merged.profiles[0].countryCode, 'US')
+    assert.deepEqual(merged.profiles[0].bypass, ['local.example'])
+    assert.equal(merged.activeId, 'server')
+    assert.equal(merged.connectionMode, 'direct')
+    const exported = M.exportConfig(merged, true)
+    assert.equal(exported.version, 9)
+    assert.equal(exported.browser.version, 1)
+    assert.equal(exported.profiles[0].browser.version, 1)
+    assert.equal(exported.profiles[0].proxy.password, '')
+    assert.ok(validate(exported), JSON.stringify(validate.errors))
+    assert.ok(validateBrowser(exported), JSON.stringify(validateBrowser.errors))
+    assert.equal(M.mergeImport(M.defaults(), M.importProfiles(incoming)).activeId, null)
+  }
+})
+
+test('unsupported browser versions and foreign sections cannot execute or survive export', () => {
+  const incoming = structuredClone(portable)
+  incoming.browser = { version: 2, theme: 'invalid', routing: { enabled: true, domains: null } }
+  incoming.android = { version: 1, routing: { bypassLocalNetworks: false }, token: 'hidden-token' }
+  incoming.profiles[0].browser = {
+    version: 2,
+    knockHost: 'foreign.example',
+    bypass: ['proxy.example']
+  }
+  incoming.profiles[0].windows = { secret: 'hidden-token' }
+  incoming.profiles[0].proxy.preferHttp2 = true
+  incoming.profiles[0].proxy.preferHttp3 = true
+  incoming.profiles[0].proxy.knockHost = ''
+  const state = M.mergeImport(M.defaults(), M.importProfiles(portable))
+  state.theme = 'dark'
+  const result = M.importProfiles(incoming)
+  assert.equal(result.unknownFields, true)
+  const merged = M.mergeImport(state, result)
+  assert.equal(merged.theme, 'dark')
+  assert.equal(merged.browserRouting.enabled, false)
+  assert.equal(merged.bypassLocalNetworks, true)
+  assert.equal(merged.profiles[0].knockHost, '')
+  const exported = M.exportConfig(merged, true)
+  assert.equal(exported.android, undefined)
+  assert.equal(exported.profiles[0].windows, undefined)
+  assert.equal(exported.profiles[0].proxy.preferHttp2, undefined)
+  assert.equal(exported.profiles[0].proxy.preferHttp3, undefined)
+  assert.equal(JSON.stringify(exported).includes('hidden-token'), false)
+  for (const browser of [null, [], 'invalid', { version: '1' }]) {
+    assert.throws(() => M.importProfiles({ ...portable, browser }), /errorProfileFields/)
+  }
+})
+
+test('unknown transport selection is ignored but missing IDs and malformed known transports fail', async () => {
+  await import('../scripts/build.mjs')
+  const context = vm.createContext({ crypto, URL, TextEncoder, btoa, structuredClone })
+  for (const path of [
+    'dist/chromium/config-validator.js',
+    'extension/platform.js',
+    'extension/core.js'
+  ]) {
+    vm.runInContext(await readFile(path, 'utf8'), context)
+  }
+  const config = structuredClone(portable)
+  config.profiles.push({
+    id: 'future',
+    proxy: { type: 'FUTURE_TRANSPORT' },
+    browser: { version: 'opaque' }
+  })
+  config.activeProfileId = 'future'
+  const result = context.MegaProxy.importProfiles(config)
+  assert.equal(result.profiles.length, 1)
+  assert.equal(result.skipped.length, 1)
+  assert.equal(context.MegaProxy.mergeImport(context.MegaProxy.defaults(), result).activeId, null)
+  config.activeProfileId = 'missing'
+  assert.throws(() => context.MegaProxy.importProfiles(config), /errorProfileMissing/)
+  config.activeProfileId = null
+  config.profiles[1].id = ''
+  assert.throws(() => context.MegaProxy.importProfiles(config), /errorProfileFields/)
+  config.profiles.pop()
+  for (const proxy of [{ port: '443' }, { host: 'https://proxy.example' }, { username: 42 }]) {
+    const invalid = structuredClone(config)
+    Object.assign(invalid.profiles[0].proxy, proxy)
+    assert.throws(() => context.MegaProxy.importProfiles(invalid))
+  }
+  config.browser = { version: 99, language: 'invalid', routing: { domains: null } }
+  config.profiles[0].browser = { version: 99, bypass: ['proxy.example'] }
+  assert.equal(context.MegaProxy.importProfiles(config).unknownFields, true)
+})
+
+test('proxy credentials clear independently and incomplete credentials remain valid for sync', () => {
+  const state = M.mergeImport(M.defaults(), M.importProfiles(portable))
+  for (const field of ['username', 'password']) {
+    const incoming = structuredClone(portable)
+    delete incoming.profiles[0].proxy[field]
+    const merged = M.mergeImport(state, M.importProfiles(incoming))
+    assert.equal(merged.profiles[0][field], '')
+    const other = field === 'username' ? 'password' : 'username'
+    assert.equal(merged.profiles[0][other], state.profiles[0][other])
+    assert.doesNotThrow(() => M.profile({ ...merged.profiles[0], portable: undefined }))
+  }
+  const subscribed = {
+    ...state,
+    subscription: M.subscription({
+      url: 'https://config.example/',
+      username: '',
+      password: 'feed-secret'
+    })
+  }
+  const incoming = { ...portable, subscription: { url: 'https://config.example/' } }
+  assert.equal(
+    M.mergeImport(subscribed, M.importProfiles(incoming)).subscription.password,
+    'feed-secret'
+  )
 })

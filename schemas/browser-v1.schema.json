@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrowserMegaProxy platform settings, version 1",
+  "type": "object",
+  "properties": {
+    "browser": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["system", "light", "dark"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["auto", "en", "ru"]
+        },
+        "routing": {
+          "$ref": "#/$defs/browserRouting"
+        },
+        "webRTC": {
+          "type": "string",
+          "enum": [
+            "browser",
+            "default",
+            "default_public_and_private_interfaces",
+            "default_public_interface_only",
+            "disable_non_proxied_udp",
+            "proxy_only",
+            "disabled"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "browser": {
+            "$ref": "#/$defs/browserProfile"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "browserProfile": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "knockHost": {
+          "anyOf": [
+            {
+              "const": ""
+            },
+            {
+              "type": "string",
+              "maxLength": 253,
+              "minLength": 1,
+              "pattern": "^(?:[^\\s/:@?#\\\\]+|\\[?(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\\]?)$"
+            }
+          ]
+        },
+        "bypass": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 253,
+            "minLength": 1,
+            "pattern": "^(?:[^\\s/:@?#\\\\]+|\\[?(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\\]?)$"
+          },
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["auto", "challenge"]
+        },
+        "masqueTemplate": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "browserRouting": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["domains", "tabs"]
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^(?:[^\\s*/:@?#\\\\]+|[a-zA-Z0-9*](?:[a-zA-Z0-9.*-]*[a-zA-Z0-9*])?|\\[?(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\\]?)$"
+          },
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^(?:[^\\s*/:@?#\\\\]+|[a-zA-Z0-9*](?:[a-zA-Z0-9.*-]*[a-zA-Z0-9*])?|\\[?(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}\\]?)$"
+          },
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "subscriptions": {
+          "$ref": "#/$defs/browserSubscriptions"
+        },
+        "assignments": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "required": ["domain", "profileId"],
+            "properties": {
+              "domain": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 253,
+                "pattern": "^[^\\s*/:@?#\\\\]+$"
+              },
+              "profileId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "includeSubdomains": {
+                "type": "boolean",
+                "default": true
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "strategy": {
+          "type": "string",
+          "enum": ["manual", "lists", "profiles", "tabs", "failover"]
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    },
+    "browserSubscriptions": {
+      "type": "object",
+      "properties": {
+        "domainSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "siteSources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "autoUpdate": {
+          "type": "boolean"
+        },
+        "throughProxy": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": true
+    }
+  }
+}

@@ -316,7 +316,7 @@ describe('Firefox Android', { concurrency: false }, () => {
           res.end(
             JSON.stringify({
               schema: 'net.megaproxy487.config',
-              version: 8,
+              version: 9,
               subscription: { url: 'https://config.example/feed', enabled: false },
               profiles: [
                 {

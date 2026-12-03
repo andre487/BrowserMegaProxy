@@ -118,7 +118,7 @@ See [subscription behavior and format](docs/reference.md#configuration-subscript
 ## Configuration compatibility
 
 Imports support MegaProxy JSON, ZeroOmega, FoxyProxy, ProxyList and SuperProxy, with
-review warnings for unsupported fields and profiles. Exports use MegaProxy version 8.
+review warnings for unsupported fields and profiles. Exports use MegaProxy version 9.
 HTTP profiles and HTTPS proxies with IPv6 host literals cannot be exported under the
 portable contract. Other clients may discard browser-specific settings.
 See [import/export compatibility](docs/reference.md#configuration-compatibility).

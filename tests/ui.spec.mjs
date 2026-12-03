@@ -539,6 +539,8 @@ test('profile colors, cloning, order, local bypass and portable export/import re
   const { readFile } = await import('node:fs/promises')
   const config = JSON.parse(await readFile(await file.path(), 'utf8'))
   expect(config.schema).toBe('net.megaproxy487.config')
+  expect(config.version).toBe(9)
+  expect(config.browser.version).toBe(1)
   expect(config.routing.bypassLocalNetworks).toBe(false)
   expect(config.profiles[0].countryCode).toBe('US')
   await expect(page.locator('#export-passwords')).toBeChecked()
@@ -765,7 +767,7 @@ test('settings remains available while Knock waits and does not release its busy
 test('unknown and Android-only fields show a single general import warning', async ({ page }) => {
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     tls: { fingerprint: 'DEFAULT' },
     unknownOption: 'future',
     subscription: { url: 'https://config.example/', enabled: false, futureOption: true },
@@ -856,7 +858,7 @@ test('Firefox split-proxy imports show a Chromium warning and retain only suppor
 }) => {
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     browser: {
       routing: {
         enabled: true,
@@ -990,7 +992,7 @@ test('privacy, sync defaults, rule tester and URL review', async ({ page }) => {
   await expect(page.locator('#webrtc')).toHaveValue('disable_non_proxied_udp')
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [
       { id: 'remote', name: 'Remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }
     ]
@@ -2796,7 +2798,7 @@ for (const format of ['MegaProxy', 'ProxyList']) {
   }) => {
     const config = {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [
         { id: 'remote', name: 'Remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }
       ]
@@ -3048,7 +3050,7 @@ test('URL import shows loading only on the button and reports HTTP, timeout and 
       ok: true,
       data: JSON.stringify({
         schema: 'net.megaproxy487.config',
-        version: 8,
+        version: 9,
         profiles: [{ id: 'remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }]
       })
     })

@@ -91,7 +91,7 @@ without browser tab IDs or manual overrides. Importing Firefox `tabs` mode in
 Chromium shows an explicit compatibility warning, discards the `sites` list and
 uses destination-domain routing with the imported `domains` list. The extension
 does not reinterpret tab site patterns as destination domains. The new browser
-fields remain optional and compatible with Android's version 8 configuration.
+fields remain optional and compatible with Android's version 9 configuration.
 
 ## Podkop domain-list subscriptions
 
@@ -278,7 +278,7 @@ file once to keep receiving updates, including after a browser restart:
 }
 ```
 
-This is a fragment of a complete version 8 configuration with `schema`, `version`
+This is a fragment of a complete version 9 configuration with `schema`, `version`
 and `profiles`. Only `url` is required; omit both credentials for a public URL. Optional
 `fallbackUrls` are tried in order when earlier sources cannot download or import
 usable content. Every refresh starts with the primary URL and stops at the first
@@ -296,9 +296,11 @@ extension version from its manifest.
 
 Updates replace profiles from the previous subscription snapshot and remove those
 no longer present. Profiles added separately remain; the current connection mode
-and active profile stay selected while that profile still exists. If it disappears,
-select the downloaded `activeProfileId` when that profile is supported, otherwise
-the first supported profile in snapshot order. This existing version 8 field also
+and active profile stay selected while that profile still exists, including no selection.
+A snapshot whose ID belongs to a separately managed local profile is rejected;
+only an explicit manual import can adopt that profile into the subscription. If the
+selected profile disappears, select the downloaded `activeProfileId` when supported, otherwise
+the first supported profile in snapshot order. The active-profile field also
 serves as a preferred replacement; Direct/System stay unchanged and an initial
 import does not connect automatically. Each update applies explicitly supplied settings. Omitted browser preferences,
 routing fields, list subscription options and profile browser options remain local;
@@ -338,12 +340,12 @@ acknowledged or the browser starts again. Service-worker restarts do not clear i
 **System notifications when connection settings change** requests the optional
 `notifications` permission; refusal leaves the in-extension notice available.
 Notification failures do not block updates. Notices and permission consent stay
-local and are not portable config fields. The complete ordered algorithm is in
-[MegaProxyConfig](https://github.com/andre487/MegaProxyConfig/blob/main/docs/subscription-protocol.md#browser-update-algorithm).
+local and are not portable config fields. The shared update rules are in
+[MegaProxyConfig](https://github.com/andre487/MegaProxyConfig/blob/main/docs/subscription-protocol.md#client-application-and-runtime-behavior).
 
 ## Configuration compatibility
 
-The shared version 8 contract, English documentation, schemas and examples are in
+The shared version 9 contract, English documentation, schemas and examples are in
 [MegaProxyConfig](https://github.com/andre487/MegaProxyConfig).
 Imports accept MegaProxy JSON, ZeroOmega JSON, FoxyProxy JSON (`https`/`ssl`,
 `hostname`/`address`), ProxyList and Android-compatible SuperProxy format.
@@ -355,23 +357,30 @@ exported. Limits are 1 MiB per file and 1000 profiles. Imported files may contai
 passwords; do not commit them.
 
 Import review shows new, updated and skipped profiles. Matching IDs update without
-duplicates or changing local order. A missing password preserves the local value
-only when the proxy protocol, normalized host, port and username are unchanged; an
-explicit empty string clears it. Local profiles absent from the file remain and can be
+duplicates or changing local order. Omitted proxy usernames and passwords clear
+the previous credentials, including for an unchanged endpoint. Explicit empty values
+also clear them. Omitted non-credential profile options retain the local values;
+new profiles use defaults. Local profiles absent from the file remain and can be
 selected for deletion. Import does not connect the file's active profile.
 Changes to an already active profile apply after confirming the import.
 
-Exports use MegaProxy JSON version 8. The UI includes passwords by default and must
+Exports use MegaProxy JSON version 9. The UI includes passwords by default and must
 provide a visible **Include passwords** opt out before export. Clearing it omits
 both proxy and subscription passwords and sets `passwordsIncluded` to false.
 Private keys are never exported. URL query tokens are not removed by this toggle.
-Unsupported Android fields are discarded on import with the general warning. The
-current Android version 8 baseline supports SOCKS5 and subscriptions, but not HTTP
-or IPv6 literals in the proxy host field. HTTP and HTTPS/IPv6 exports fail explicitly
-without changing their protocol; SOCKS5 exports use the shared schema and require
-a supporting client. Android ignores new `browser` blocks but currently drops
-them on export: a complete round trip through Android requires the application to
-preserve unknown fields.
+Unsupported shared fields and foreign platform sections are discarded with the
+general warning. HTTP and HTTPS/IPv6 exports fail explicitly without changing their
+protocol. Other clients discard browser-only settings; their round trip does not
+preserve those settings. Legacy MegaProxy versions 1–8 remain importable, with the
+same credential-clearing rules for canonical profiles.
+
+Document and profile `browser` sections use version 1; an omitted section version
+is accepted for legacy files. A different version discards that entire section
+with a general warning. Shared `proxy.knockHost` takes precedence over the legacy
+`browser.knockHost`, even when empty; exports write only the common field. The
+local browser schema validates theme, language, WebRTC, routing and profile options.
+Unsupported transport preferences, TLS/SSH/DNS settings and IPv6 routing permissions
+are reported and discarded; importing them does not change native browser behavior.
 
 SOCKS5 uses proxy-side DNS. Firefox supports SOCKS5 username/password authentication;
 Chromium supports only anonymous SOCKS5. Its profile editor disables the credential
@@ -384,7 +393,7 @@ changing the protocol.
 Shared JSON uses `profiles[].proxy.knockHost`. Legacy
 `profiles[].browser.knockHost` is accepted when the shared field is absent. An
 explicit empty shared value disables knock, including during configuration merges.
-Exports include both fields with the same value for older browser clients. The
+Exports write only the shared field. The
 [portable field reference](https://github.com/andre487/MegaProxyConfig/blob/main/docs/field-reference.md)
 distinguishes transferable fields from local permissions and preferences.
 
@@ -555,9 +564,9 @@ services:
 ```
 
 JSON imports/exports preserve the profile's `proxy.type: "MASQUE"` and
-`browser.masqueTemplate`. Both fields are part of the shared schema vendored from
-MegaProxyConfig, with its revision recorded in `config-schema/schema-lock.json`; clients
-must explicitly support it.
+`browser.masqueTemplate`. The transport is defined in the shared schema pinned in
+`config-schema/schema-lock.json`; the template belongs to the local browser schema.
+Clients must explicitly support MASQUE.
 `masque://proxy.example:8443` imports use the default template.
 
 Successful HTTP/3 page loading via CONNECT-UDP through GOST is not confirmed:

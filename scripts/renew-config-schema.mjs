@@ -43,15 +43,15 @@ if (!/^[a-f0-9]{40}$/.test(commit)) {
   throw new Error('GitHub returned an invalid commit')
 }
 
-const files = ['schemas/megaproxy-v8.schema.json', 'schemas/android-v8.schema.json', 'LICENSE']
+const files = ['schemas/megaproxy-v9.schema.json', 'LICENSE']
 const upstream = await Promise.all(
   files.map(file => download(`https://raw.githubusercontent.com/${repository}/${commit}/${file}`))
 )
 const contents = upstream
 const ajv = new Ajv({ strict: true })
-for (const text of contents.slice(0, 2)) {
+for (const text of contents.slice(0, -1)) {
   const schema = JSON.parse(text)
-  if (schema.properties?.version?.const !== 8) {
+  if (schema.properties?.version?.const !== 9) {
     throw new Error('Unexpected schema version; update consumers explicitly')
   }
 

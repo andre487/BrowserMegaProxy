@@ -350,7 +350,9 @@ export async function launchBrowser(
 export function watchSources(
   rebuild,
   {
-    sources = [path.join(root, 'extension'), path.join(root, 'scripts')],
+    sources = ['extension', 'scripts', 'config-schema', 'schemas'].map(name =>
+      path.join(root, name)
+    ),
     onError = error => console.error(`Rebuild failed: ${error.message}`)
   } = {}
 ) {
@@ -474,7 +476,7 @@ export async function start({
           }
         }
       )
-      console.log('Watching extension/ and scripts/build.mjs for changes.')
+      console.log('Watching extension/, scripts/, config-schema/ and schemas/ for changes.')
     }
 
     console.log('Extension loaded. Close the browser or press Ctrl+C to stop.')
