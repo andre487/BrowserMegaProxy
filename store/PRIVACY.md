@@ -1,12 +1,19 @@
 # MegaProxy privacy policy
 
-Last updated: 28 October 2026.
+Last updated: 3 December 2026.
 
 MegaProxy is an open-source browser extension that manages user-provided proxy settings. It has no developer-operated analytics, advertising, account service or telemetry endpoint. The developer does not receive your browsing history, proxy credentials, request counters or diagnostic logs from the extension.
 
 ## Stored data
 
 Proxy profiles, server addresses, usernames, passwords, routing rules and preferences are stored in your browser’s extension storage. Passwords are not separately encrypted by MegaProxy. Configuration exports include passwords by default; you can exclude them before exporting. Exported files remain under your control.
+
+Exported configuration files are not encrypted. Excluding passwords does not remove
+query tokens from configuration URLs. Importing MegaProxy JSON, manually or through
+a subscription, clears omitted proxy usernames and passwords. Subscription-download
+passwords follow separate rules: an ordinary import retains an omitted password only
+for the same normalized URL and username; subscription refreshes retain the local
+download credentials even when the source replaces its URLs.
 
 Browser settings synchronization and password synchronization are enabled by default. If browser sync is configured, your browser may transmit these settings, including saved passwords, through its synchronization service. You can disable all synchronization or exclude passwords in MegaProxy settings. The browser vendor’s privacy policy and account settings apply to that service; MegaProxy does not operate it.
 

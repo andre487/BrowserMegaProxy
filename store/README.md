@@ -32,7 +32,7 @@ compatible with the uploaders. Release packaging runs this generation automatica
 | Chrome Web Store | `assets/chromium/{en,ru}/01.png` … `05.png` | `assets/shared/icon-128.png` | `promo-small.png`; optional `promo-marquee.png` |
 | Firefox Add-ons  | `assets/firefox/{en,ru}/01.png` … `05.png`  | `assets/shared/icon-128.png` | Not needed                                      |
 
-Chrome and Firefox screenshots are 1280×800 opaque PNGs. They show actual packaged UI rendered in Chromium or Firefox with isolated fictional profiles, counters and connection results. The screenshots are composed with captions; no credentials, user profiles or real endpoint information are used. The Firefox routing screenshot shows its exclusive By tabs mode.
+Chrome and Firefox screenshots are 1280×800 opaque PNGs. They show actual packaged UI rendered in Chromium or Firefox with isolated fictional profiles, counters and connection results. The screenshots are composed with captions; no real credentials, user profiles or endpoint information are used. The Firefox routing screenshot shows its exclusive By tabs mode.
 
 Chrome supports localized screenshot sets. AMO has one shared screenshot gallery
 with localizable captions; the current integration uploads the five English and
