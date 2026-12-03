@@ -252,7 +252,7 @@
     "message": "New: $1 · Updates: $2 · Skipped: $3"
   },
   "importAbsentHint": {
-    "message": "Existing IDs are updated; omitted passwords are preserved. Select absent local profiles to remove, or leave them unchecked to keep them. Connection settings of active profiles may change."
+    "message": "Existing IDs are updated; omitted proxy credentials are cleared. Select absent local profiles to remove, or leave them unchecked to keep them. Connection settings of active profiles may change."
   },
   "applyImport": {
     "message": "Apply import"
@@ -981,7 +981,7 @@
     "message": "The same domain occurs in multiple assignments"
   },
   "errorConfigSchema": {
-    "message": "Configuration fields do not match the version 8 configuration schema"
+    "message": "Configuration fields do not match the version 9 configuration schema"
   },
   "errorConfigPreferences": {
     "message": "Configuration language must be auto/ru/en and theme must be system/light/dark"
@@ -1240,5 +1240,8 @@
   },
   "reasonPR_END_OF_FILE_ERROR": {
     "message": "The connection closed before the TLS handshake finished"
+  },
+  "errorConfigOwnership": {
+    "message": "The subscription cannot replace a separately managed profile with the same ID."
   }
 }

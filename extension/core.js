@@ -327,10 +327,6 @@
       throw new Error('errorCredentials')
     }
 
-    if (!username && password) {
-      throw new Error('errorUsername')
-    }
-
     if (
       type === 'socks5' &&
       [username, password].some(value => new TextEncoder().encode(value).length > 255)
@@ -609,7 +605,7 @@ function FindProxyForURL(url, host) {
         'enabled'
       ],
       '/routing': ['bypassLocalNetworks'],
-      '/browser': ['theme', 'language', 'routing', 'webRTC'],
+      '/browser': ['version', 'theme', 'language', 'routing', 'webRTC'],
       '/browser/routing': [
         'enabled',
         'mode',
@@ -628,7 +624,7 @@ function FindProxyForURL(url, host) {
       ],
       '/profiles/*': ['id', 'name', 'color', 'countryCode', 'proxy', 'browser'],
       '/profiles/*/proxy': ['type', 'host', 'port', 'username', 'password', 'knockHost'],
-      '/profiles/*/browser': ['knockHost', 'bypass', 'authMode', 'masqueTemplate']
+      '/profiles/*/browser': ['version', 'knockHost', 'bypass', 'authMode', 'masqueTemplate']
     }
     let unknownFields = false
 
@@ -798,8 +794,46 @@ function FindProxyForURL(url, host) {
       throw new Error('errorImport')
     }
 
-    if (portable && (!Number.isInteger(data.version) || data.version < 1 || data.version > 8)) {
+    if (portable && (!Number.isInteger(data.version) || data.version < 1 || data.version > 9)) {
       throw new Error('errorConfigVersion')
+    }
+
+    let unsupportedBrowserVersion = false
+    if (portable) {
+      if (!Array.isArray(data.profiles)) {
+        throw new Error('errorImport')
+      }
+      data = structuredClone(data)
+      entries = data.profiles
+      for (const scope of [data, ...entries]) {
+        if (!scope || typeof scope !== 'object' || Array.isArray(scope)) {
+          throw new Error('errorImport')
+        }
+        if (
+          scope !== data &&
+          !['http', 'https', 'ssl', 'socks', 'socks5', 'masque'].includes(
+            String(scope.proxy?.type || scope.type || '').toLowerCase()
+          )
+        ) {
+          continue
+        }
+        if (!Object.hasOwn(scope, 'browser')) {
+          continue
+        }
+        const section = scope.browser
+        if (
+          !section ||
+          typeof section !== 'object' ||
+          Array.isArray(section) ||
+          (section.version !== undefined && !Number.isInteger(section.version))
+        ) {
+          throw new Error('errorProfileFields', { cause: new Error('errorProfileBrowserOptions') })
+        }
+        if (section.version !== undefined && section.version !== 1) {
+          delete scope.browser
+          unsupportedBrowserVersion = true
+        }
+      }
     }
 
     if (
@@ -857,6 +891,7 @@ function FindProxyForURL(url, host) {
       data = filtered.config
       entries = data.profiles
       unknownFields =
+        unsupportedBrowserVersion ||
         filtered.unknownFields ||
         Boolean(data.browser?.routing?.assignments?.length) ||
         ['profiles', 'failover'].includes(data.browser?.routing?.strategy)
@@ -891,6 +926,18 @@ function FindProxyForURL(url, host) {
       }
 
       const p = entry.proxy || entry
+      if (
+        portable &&
+        data.version >= 7 &&
+        (typeof entry.id !== 'string' ||
+          !entry.id.trim() ||
+          entry.id.length > 256 ||
+          !entry.proxy ||
+          typeof p.type !== 'string' ||
+          !p.type.trim())
+      ) {
+        throw new Error('errorProfileFields', { cause: new Error('errorProfileId') })
+      }
       if (!portable) {
         const fields = [
           'id',
@@ -957,10 +1004,6 @@ function FindProxyForURL(url, host) {
         continue
       }
 
-      if (portable && data.version >= 7 && (typeof entry.id !== 'string' || !entry.id.trim())) {
-        throw new Error('errorProfileFields', { cause: new Error('errorProfileId') })
-      }
-
       const browserOptions = entry.browser || {}
       if (
         (browserOptions.bypass !== undefined &&
@@ -1018,10 +1061,10 @@ function FindProxyForURL(url, host) {
     // Validate supported input before routing normalization can hide malformed fields.
     if (
       portable &&
-      data.version === 8 &&
+      data.version >= 8 &&
       profiles.length &&
       root.MegaValidate &&
-      !root.MegaValidate({ ...data, profiles: profiles.map(p => p.portable) })
+      !root.MegaValidate({ ...data, version: 9, profiles: profiles.map(p => p.portable) })
     ) {
       throw new Error('errorProfileFields', { cause: new Error('errorConfigSchema') })
     }
@@ -1306,6 +1349,13 @@ function FindProxyForURL(url, host) {
       throw new Error('errorConfigURL')
     }
     let urls
+    if (
+      [value.url, ...(value.fallbackUrls || [])].some(
+        url => typeof url !== 'string' || url.length > 2048 || url.includes('#')
+      )
+    ) {
+      throw new Error('errorConfigURL')
+    }
     try {
       urls = [value.url, ...(value.fallbackUrls || [])].map(url => new URL(url))
     } catch {
@@ -1360,8 +1410,17 @@ function FindProxyForURL(url, host) {
         const old = existing.get(p.id)
         const next = { ...p }
         if (old && p.portable) {
-          for (const key of ['knockHost', 'bypass', 'authMode', 'masqueTemplate']) {
+          for (const key of [
+            'name',
+            'color',
+            'countryCode',
+            'knockHost',
+            'bypass',
+            'authMode',
+            'masqueTemplate'
+          ]) {
             if (
+              !Object.hasOwn(p.portable, key) &&
               !Object.hasOwn(p.portable.browser || {}, key) &&
               !(key === 'knockHost' && Object.hasOwn(p.portable.proxy || {}, key))
             ) {
@@ -1370,7 +1429,7 @@ function FindProxyForURL(url, host) {
           }
         }
 
-        if (old && result.missingPasswords.includes(p.id)) {
+        if (old && !result.config && result.missingPasswords.includes(p.id)) {
           next.password =
             next.username &&
             ['type', 'host', 'port', 'username'].every(key => next[key] === old[key])
@@ -1388,7 +1447,7 @@ function FindProxyForURL(url, host) {
     const profiles = state.profiles
       .filter(p => !removeIds.includes(p.id))
       .map(p => imported.get(p.id) || p)
-    profiles.push(...result.profiles.filter(p => !existing.has(p.id)))
+    profiles.push(...result.profiles.filter(p => !existing.has(p.id)).map(p => imported.get(p.id)))
     if (profiles.length > 1000) {
       throw new Error('errorImport')
     }
@@ -1409,7 +1468,7 @@ function FindProxyForURL(url, host) {
         !Object.hasOwn(nextSubscription, 'password') &&
         Object.hasOwn(state.subscription || {}, 'password') &&
         nextSubscription.url === state.subscription?.url &&
-        nextSubscription.username === state.subscription?.username
+        (nextSubscription.username || '') === (state.subscription?.username || '')
       ) {
         nextSubscription.password = state.subscription.password
       }
@@ -1461,40 +1520,36 @@ function FindProxyForURL(url, host) {
     }
 
     const config = {
-      ...structuredClone(state.portable || {}),
       schema: SCHEMA,
-      version: 8,
+      version: 9,
       passwordsIncluded: includePasswords,
       privateKeysIncluded: false,
       activeProfileId: state.activeId,
       routing: {
-        ...(state.portable?.routing || {}),
         bypassLocalNetworks: state.bypassLocalNetworks !== false
       },
       browser: {
+        version: 1,
         theme: state.theme,
         language: state.language,
         webRTC: state.webRTC || 'browser',
         routing: routing(state.browserRouting)
       },
       profiles: state.profiles.map(p => ({
-        ...structuredClone(p.portable || {}),
         id: p.id,
         name: p.name,
         color: p.color,
         countryCode: p.countryCode,
         proxy: {
-          ...(p.portable?.proxy || {}),
           type: p.type.toUpperCase(),
           host: p.host,
           port: p.port,
           username: p.username,
-          ...(p.type === 'https' ? { knockHost: p.knockHost } : {}),
+          knockHost: p.knockHost,
           ...(includePasswords ? { password: p.password } : {})
         },
         browser: {
-          ...(p.portable?.browser || {}),
-          knockHost: p.knockHost,
+          version: 1,
           bypass: p.bypass,
           authMode: p.authMode,
           ...(p.type === 'masque' ? { masqueTemplate: p.masqueTemplate } : {})

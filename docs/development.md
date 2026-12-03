@@ -190,7 +190,7 @@ marks, not MegaProxy identity assets.
 
 ## Configuration schema maintenance
 
-The build generates a CSP-compatible validator from the local schema: version 8
+The build generates a CSP-compatible validator from the local schema: version 9
 imports and exports use the same schema as the tests. Builds and tests never fetch schemas.
 
 ```sh
@@ -198,11 +198,12 @@ npm run renew-config-schema
 npm run renew-config-schema -- --ref=<full-commit>
 ```
 
-This command updates `config-schema/`: both schemas, the license, commit and SHA-256
+This command updates `config-schema/`: the shared schema, the license, commit and SHA-256
 values in the lock file. Review and commit schema copies and the lock file together.
 The formatter excludes this directory to preserve original bytes and checksums.
-Both schemas are vendored unchanged from MegaProxyConfig; the lock file records
-their upstream checksums. Browser additions are defined in that shared contract.
+The shared schema is vendored unchanged from MegaProxyConfig; the lock file records
+its upstream checksum. Browser settings belong to `schemas/browser-v1.schema.json`.
+The build combines the common schema with this local platform schema; neither is fetched during builds.
 
 ## HTTP failure diagnostics
 

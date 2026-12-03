@@ -644,7 +644,7 @@ test('current-site and failed-resource actions support IPv6 literals', async () 
 test('URL import bounds downloads, validates data, rejects unsafe schemes and does not apply before review', async () => {
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [{ id: 'remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }]
   }
   let response = new Response(JSON.stringify(config))
@@ -1579,7 +1579,7 @@ test('config download exposes sanitized 5xx body in background errors', async ()
 test('config downloads retry only 5xx with backoff and stop after success', async () => {
   const config = JSON.stringify({
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [{ id: 'remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }]
   })
   for (const scenario of ['success', 'forbidden', 'network']) {
@@ -1643,7 +1643,7 @@ test('config subscriptions authenticate, replace owned profiles atomically and r
   const h = harness('firefox', {}, fetch, { alarms: alarmAPI })
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     subscription: {
       url: 'https://config.example/MegaProxy.json',
       username: 'читатель',
@@ -1697,10 +1697,10 @@ test('config subscriptions authenticate, replace owned profiles atomically and r
   const snapshot = JSON.stringify(state.profiles)
   for (const invalid of [
     'Access denied',
-    { schema: config.schema, version: 8, profiles: [] },
+    { schema: config.schema, version: 9, profiles: [] },
     {
       schema: config.schema,
-      version: 8,
+      version: 9,
       profiles: [{ id: 'unsupported', proxy: { type: 'SSH', host: 'ssh.example', port: 22 } }]
     }
   ]) {
@@ -1748,7 +1748,7 @@ test('manual imports and subscription refresh preserve omitted and partial brows
   for (const target of ['firefox', 'chromium']) {
     const remote = {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [
         {
           id: 'one',
@@ -1967,7 +1967,7 @@ test('legacy subscription snapshots reuse profiles and replace only settings rep
     }
     body = JSON.stringify({
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [{ id, proxy: { type: 'HTTPS', host: 'replacement.example', port: 443 } }]
     })
     await h.send({ command: 'updateConfigSubscription' })
@@ -2009,7 +2009,7 @@ test('subscription failover tries sources in order, imports legacy feeds and ret
   })
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     subscription: {
       url: urls[0],
       fallbackUrls: urls.slice(1),
@@ -2067,7 +2067,7 @@ test('subscription updates select a replacement, reapply active parameters and n
     await h.flush()
     const snapshot = (ids, preferred) => ({
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       ...(preferred ? { activeProfileId: preferred } : {}),
       profiles: ids.map(id => ({ id, proxy: { type: 'HTTPS', host: `${id}.example`, port: 443 } }))
     })
@@ -2217,7 +2217,7 @@ test('replacing a selected subscription profile preserves Direct and System mode
   for (const connectionMode of ['direct', 'system']) {
     const remote = {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       activeProfileId: 'preferred',
       profiles: [
         { id: 'preferred', proxy: { type: 'HTTPS', host: 'preferred.example', port: 443 } }
@@ -2262,7 +2262,7 @@ test('startup reads remote sync before refreshing a due subscription and preserv
         new Response(
           JSON.stringify({
             schema: 'net.megaproxy487.config',
-            version: 8,
+            version: 9,
             profiles: [{ id: 'one', proxy: { type: 'HTTPS', host: 'updated.example', port: 443 } }]
           })
         ),
@@ -2347,7 +2347,7 @@ test('post-commit failures warn without replacing a successful subscription sour
         return new Response(
           JSON.stringify({
             schema: 'net.megaproxy487.config',
-            version: 8,
+            version: 9,
             profiles: [{ id: 'one', proxy: { type: 'HTTPS', host: 'primary.example', port: 443 } }]
           })
         )
@@ -2357,7 +2357,7 @@ test('post-commit failures warn without replacing a successful subscription sour
         command: 'import',
         data: {
           schema: 'net.megaproxy487.config',
-          version: 8,
+          version: 9,
           subscription: {
             url: 'https://primary.example/',
             fallbackUrls: ['https://backup.example/'],
@@ -2423,7 +2423,7 @@ test('subscription settings validate edited sources and credentials and cancella
     command: 'import',
     data: {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [{ id: 'remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }],
       subscription: { url: 'https://config.example/feed', enabled: false }
     }
@@ -2535,7 +2535,7 @@ test('import and subscription refresh replace configuration sources while retain
   let failPrimary = false
   const remote = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [{ id: 'one', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }],
     subscription: {
       url: 'https://new.example/feed',
@@ -2722,7 +2722,7 @@ test('connection changes cancel downloads, stop fallback URLs and restore tempor
   ]) {
     const config = {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [{ id: 'one', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }],
       subscription: {
         url: 'https://config.example/first',
@@ -2781,7 +2781,7 @@ test('connection changes cancel downloads, stop fallback URLs and restore tempor
 })
 
 function config(profiles, extra = {}) {
-  return { schema: 'net.megaproxy487.config', version: 8, profiles, ...extra }
+  return { schema: 'net.megaproxy487.config', version: 9, profiles, ...extra }
 }
 function entry(id, host, username = 'user') {
   return { id, proxy: { type: 'HTTPS', host, port: 443, username } }
@@ -2942,7 +2942,7 @@ test('worker sync skips knock for imported metadata but restarts it for changed 
   await original.flush()
   const remote = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [
       {
         id: 'one',
@@ -2995,4 +2995,146 @@ test('worker sync skips knock for imported metadata but restarts it for changed 
       assert.equal(opened[0].active, false)
     }
   }
+})
+
+test('v9 subscription failover rejects local ID collisions, invalid SOCKS5 credentials and non-200 snapshots', async () => {
+  for (const scenario of ['collision', 'socks5', 'status']) {
+    const requests = []
+    const settings = {
+      url: 'https://config.example/primary',
+      fallbackUrls: ['https://config.example/backup'],
+      username: 'reader',
+      password: 'feed-secret',
+      enabled: false
+    }
+    const owned = entry('owned', 'proxy.example')
+    owned.proxy.password = 'old-proxy-secret'
+    const backup = config([entry('owned', 'proxy.example'), entry('new', 'new.example')], {
+      activeProfileId: 'new',
+      android: { version: 1, token: 'discarded' }
+    })
+    const primary =
+      scenario === 'collision'
+        ? config([entry('local', 'overwrite.example')])
+        : scenario === 'socks5'
+          ? config([
+              {
+                id: 'owned',
+                proxy: {
+                  type: 'SOCKS5',
+                  host: 'socks.example',
+                  port: 1080,
+                  username: 'user',
+                  password: 'ю'.repeat(128)
+                }
+              }
+            ])
+          : backup
+    const h = harness('firefox', {}, async (url, options) => {
+      requests.push(url)
+      assert.equal(
+        options.headers.Authorization,
+        `Basic ${Buffer.from('reader:feed-secret').toString('base64')}`
+      )
+      const isPrimary = url === settings.url
+      return new Response(JSON.stringify(isPrimary ? primary : backup), {
+        status: isPrimary && scenario === 'status' ? 201 : 200
+      })
+    })
+    assert.equal(
+      (
+        await h.send({
+          command: 'import',
+          data: config([owned, entry('gone', 'gone.example')], { subscription: settings })
+        })
+      ).ok,
+      true
+    )
+    await h.send({ command: 'save', profile: { id: 'local', host: 'local.example', port: 443 } })
+    const refreshed = await h.send({ command: 'updateConfigSubscription' })
+    const state = refreshed.state
+    assert.deepEqual(requests, [settings.url, settings.fallbackUrls[0]])
+    assert.deepEqual(
+      Array.from(state.profiles, p => p.id),
+      ['owned', 'local', 'new']
+    )
+    assert.equal(state.profiles.find(p => p.id === 'local').host, 'local.example')
+    assert.equal(state.profiles[0].password, '')
+    assert.equal(state.subscription.password, 'feed-secret')
+    assert.equal(state.activeId, null)
+    assert.equal(state.configSubscriptionState.sourceIndex, 1)
+    assert.equal(state.configSubscriptionState.unknownFields, true)
+    assert.equal(state.configSubscriptionState.error, undefined)
+    const savedProfiles = JSON.stringify(state.profiles)
+    const savedOwnership = JSON.stringify(state.configSubscriptionState.profileIds)
+    const lastUpdated = state.configSubscriptionState.lastUpdated
+    backup.profiles = [entry('local', 'overwrite.example')]
+    backup.activeProfileId = null
+    const failed = (await h.send({ command: 'updateConfigSubscription' })).state
+    assert.equal(JSON.stringify(failed.profiles), savedProfiles)
+    assert.equal(JSON.stringify(failed.configSubscriptionState.profileIds), savedOwnership)
+    assert.equal(failed.configSubscriptionState.lastUpdated, lastUpdated)
+    assert.equal(failed.configSubscriptionState.error, 'errorConfigOwnership')
+  }
+})
+
+test('editing subscription settings cancels an in-flight refresh without applying its stale snapshot', async () => {
+  let started
+  const downloading = new Promise(resolve => {
+    started = resolve
+  })
+  let requests = 0
+  const h = harness(
+    'firefox',
+    {},
+    (_url, { signal }) =>
+      new Promise((resolve, reject) => {
+        requests++
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+        started()
+      })
+  )
+  await h.send({
+    command: 'import',
+    data: config([entry('owned', 'proxy.example')], {
+      subscription: {
+        url: 'https://config.example/primary',
+        fallbackUrls: ['https://config.example/backup'],
+        enabled: false
+      }
+    })
+  })
+  const pending = h.send({ command: 'updateConfigSubscription' })
+  await downloading
+  const edited = await h.send({ command: 'configSubscription', intervalMinutes: 30 })
+  assert.equal(edited.ok, true)
+  assert.equal((await pending).ok, false)
+  assert.equal(requests, 1)
+  assert.equal(edited.state.subscription.intervalMinutes, 30)
+  assert.deepEqual(
+    Array.from(edited.state.profiles, p => p.id),
+    ['owned']
+  )
+  assert.equal(vm.runInContext('networkController.signal.aborted', h.context), false)
+})
+
+test('manual subscription removal clears ownership and status without deleting profiles', async () => {
+  const h = harness()
+  await h.send({
+    command: 'import',
+    data: config([entry('owned', 'proxy.example')], {
+      subscription: { url: 'https://config.example/', enabled: false }
+    })
+  })
+  const result = await h.send({
+    command: 'import',
+    data: config([entry('owned', 'proxy.example')], { subscription: null })
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.state.subscription, null)
+  assert.equal(result.state.configSubscriptionState, undefined)
+  assert.deepEqual(
+    Array.from(result.state.profiles, p => p.id),
+    ['owned']
+  )
 })

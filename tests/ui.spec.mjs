@@ -448,6 +448,7 @@ test('manual language persists, preserves input and translates errors and dynami
   await page.getByRole('button', { name: 'Добавить' }).click()
   await page.getByLabel('Название').fill('Мой proxy')
   await page.getByLabel('Хост прокси').fill('https://wrong.example')
+  await page.getByLabel('Логин', { exact: true }).fill('invalid:username')
   await page.getByLabel('Пароль', { exact: true }).fill('secret')
   // A synchronized preference can change while an unsaved dialog is open.
   await page.evaluate(() => globalThis.send('language', { language: 'en' }))
@@ -461,7 +462,7 @@ test('manual language persists, preserves input and translates errors and dynami
   )
   await page.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.locator('#editor .dialog-error')).toHaveText(
-    'Save profile: A password requires a username'
+    'Save profile: Invalid characters in credentials'
   )
   await page.getByLabel('Username', { exact: true }).fill('user')
   await page.getByRole('button', { name: 'Save profile' }).click()
@@ -539,6 +540,8 @@ test('profile colors, cloning, order, local bypass and portable export/import re
   const { readFile } = await import('node:fs/promises')
   const config = JSON.parse(await readFile(await file.path(), 'utf8'))
   expect(config.schema).toBe('net.megaproxy487.config')
+  expect(config.version).toBe(9)
+  expect(config.browser.version).toBe(1)
   expect(config.routing.bypassLocalNetworks).toBe(false)
   expect(config.profiles[0].countryCode).toBe('US')
   await expect(page.locator('#export-passwords')).toBeChecked()
@@ -765,7 +768,7 @@ test('settings remains available while Knock waits and does not release its busy
 test('unknown and Android-only fields show a single general import warning', async ({ page }) => {
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     tls: { fingerprint: 'DEFAULT' },
     unknownOption: 'future',
     subscription: { url: 'https://config.example/', enabled: false, futureOption: true },
@@ -856,7 +859,7 @@ test('Firefox split-proxy imports show a Chromium warning and retain only suppor
 }) => {
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     browser: {
       routing: {
         enabled: true,
@@ -990,7 +993,7 @@ test('privacy, sync defaults, rule tester and URL review', async ({ page }) => {
   await expect(page.locator('#webrtc')).toHaveValue('disable_non_proxied_udp')
   const config = {
     schema: 'net.megaproxy487.config',
-    version: 8,
+    version: 9,
     profiles: [
       { id: 'remote', name: 'Remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }
     ]
@@ -2796,7 +2799,7 @@ for (const format of ['MegaProxy', 'ProxyList']) {
   }) => {
     const config = {
       schema: 'net.megaproxy487.config',
-      version: 8,
+      version: 9,
       profiles: [
         { id: 'remote', name: 'Remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }
       ]
@@ -3048,7 +3051,7 @@ test('URL import shows loading only on the button and reports HTTP, timeout and 
       ok: true,
       data: JSON.stringify({
         schema: 'net.megaproxy487.config',
-        version: 8,
+        version: 9,
         profiles: [{ id: 'remote', proxy: { type: 'HTTPS', host: 'proxy.example', port: 443 } }]
       })
     })
