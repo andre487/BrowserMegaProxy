@@ -121,6 +121,9 @@ Imports support MegaProxy JSON, ZeroOmega, FoxyProxy, ProxyList and SuperProxy, 
 review warnings for unsupported fields and profiles. Exports use MegaProxy version 9.
 HTTP profiles and HTTPS proxies with IPv6 host literals cannot be exported under the
 portable contract. Other clients may discard browser-specific settings.
+MegaProxy JSON imports clear omitted proxy usernames and passwords; other omitted
+profile options retain their current values. This also applies to older MegaProxy
+JSON files. Subscription-download passwords follow separate merge rules.
 See [import/export compatibility](docs/reference.md#configuration-compatibility).
 
 ## Connection checks and privacy

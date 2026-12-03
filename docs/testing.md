@@ -88,9 +88,15 @@ above use locally installed Playwright browsers instead.
 
 ## Configuration subscriptions and notices
 
+Configuration tests validate the pinned v9 common schema and the local browser-v1
+schema. They cover legacy imports, clearing omitted proxy credentials, preserving
+omitted non-credential options, discarding foreign or unsupported browser sections,
+and keeping subscription credentials separate from proxy credentials.
+
 Configuration-subscription tests in `features.test.mjs` use controlled downloads
 and browser API mocks to cover Basic Auth, source failover, replacement of a removed
-profile, Direct/System preservation, rollback and changed active-profile/Podkop rules.
+profile, local-ID ownership conflicts, cancellation of stale downloads, Direct/System
+preservation, rollback and changed active-profile/Podkop rules.
 UI tests cover **Update now** while paused, notice acknowledgment and notification
 permission refusal. Installed-extension feature tests check the toolbar notice and
 its dismissal in both desktop browsers. Android suites cover URL import and subscription smoke flows; they do not cover
